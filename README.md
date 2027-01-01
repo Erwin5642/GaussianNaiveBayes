@@ -1,75 +1,141 @@
 # GaussianNaiveBayes
 
-Implementação do algoritmo **Naive Bayes Gaussiano** em Python, desenvolvida para a disciplina de Inteligência Artificial.
+![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![NumPy](https://img.shields.io/badge/NumPy-013243?logo=numpy&logoColor=white)
+![Matplotlib](https://img.shields.io/badge/Matplotlib-11557C)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-## Ideia
+## Description
 
-O **Naive Bayes Gaussiano** é um classificador probabilístico baseado no Teorema de Bayes, projetado para dados contínuos. O algoritmo opera sob a premissa de que todas as variáveis são independentes entre si e assume que a distribuição dos valores de cada variável segue uma curva gaussiana. Durante o treinamento, o modelo calcula a média e a variância de cada atributo por classe e, posteriormente, utiliza esses valores para estimar a probabilidade de novas amostras pertencerem a cada categoria e classificá-las pela maior probabilidade.
+A Gaussian Naive Bayes classifier written from scratch with NumPy (no scikit-learn), used to tell apart three varieties of wheat (Kama, Rosa and Canadian) from seven geometric measurements of their kernels. On a stratified 25% hold-out set of the [UCI Seeds dataset](https://archive.ics.uci.edu/dataset/236/seeds), it reaches **96.08% accuracy**.
 
-## Dataset
+---
 
-Utiliza o [Seeds Dataset](https://archive.ics.uci.edu/dataset/236/seeds) (`seeds_dataset.txt`), com 210 amostras de grãos de trigo de três variedades. Cada linha possui 7 atributos contínuos e a classe:
+## Preview
 
-| Coluna | Atributo                                 |
-|--------|------------------------------------------|
-| 1      | Área (A)                                 |
-| 2      | Perímetro (P)                            |
-| 3      | Compacidade (C = 4πA/P²)                 |
-| 4      | Comprimento do grão                      |
-| 5      | Largura do grão                          |
-| 6      | Coeficiente de assimetria                |
-| 7      | Comprimento do sulco do grão             |
-| 8      | Classe: 1 = Kama, 2 = Rosa, 3 = Canadian |
+<p align="center">
+  <img src="./docs/images/saida-terminal.png" alt="Terminal output showing the confusion matrix, per-class hit rate and 96.08% accuracy" width="640">
+  <br><em>Program output: confusion matrix, per-class hit rate and overall accuracy.</em>
+</p>
 
-## O que foi implementado
+<p align="center">
+  <img src="./docs/images/matriz-confusao.png" alt="Heatmap of the confusion matrix for the Kama, Rosa and Canadian classes" width="460">
+  <br><em>Confusion matrix as a heatmap. Only 2 of 51 test samples are misclassified.</em>
+</p>
 
-### Classe `GaussianNaiveBayes`
+<p align="center">
+  <img src="./docs/images/gaussianas.png" alt="Grid of seven plots with the fitted Gaussian curve of each class for every attribute" width="900">
+  <br><em>Gaussian curve fitted for each class and attribute. Area, perimeter and kernel length and width separate the classes best; compactness and asymmetry overlap the most.</em>
+</p>
 
-- **`fit(X, y)`**: para cada classe, estima os *priors* (frequência da classe no treino) e a média e a variância de cada atributo. É somada às variâncias uma pequena suavização (`var_smoothing`, por padrão `1e-9` vezes a maior variância entre os atributos, como no scikit-learn) para evitar divisões por zero.
-- **`predict(X)`**: calcula, para cada amostra e cada classe, o log-posteriori
+---
 
-  `log P(c) + Σ_j log N(x_j | μ_cj, σ²_cj)`
+## Features
 
-  e retorna a classe de maior valor. O uso de logaritmos evita *underflow* numérico ao multiplicar muitas probabilidades pequenas.
-- **`validate(y_predicted, y_expected)`**: monta e imprime a **matriz de confusão** (linhas: classe predita; colunas: classe esperada), a taxa de acerto por classe e a acurácia geral.
+- **Classifier from scratch:** the `GaussianNaiveBayes` class has `fit`/`predict` methods and computes class priors and per-class means and variances with NumPy only.
+- **Numerically stable prediction:** log-posteriors avoid underflow, and variance smoothing (`var_smoothing`, as in scikit-learn) avoids division by zero.
+- **Stratified train/test split:** each class is shuffled separately with a fixed seed, so results are reproducible and class proportions are kept.
+- **Evaluation:** a confusion matrix printed in the terminal, per-class hit rate and overall accuracy.
+- **Visualization:** a confusion-matrix heatmap and the fitted Gaussian curves per attribute, shown on screen or saved as PNG.
 
-### Funções auxiliares
+---
 
-- **`load_dataset(path)`**: lê o arquivo de texto e separa os atributos (`X`) das classes (`y`).
-- **`divide_conjunto(X, y, tam_teste, seed)`**: divisão em treino e teste. Cada classe é embaralhada separadamente (com uma seed fixa, para reprodutibilidade) e a fração `tam_teste` (25% por padrão) de cada uma vai para o teste, mantendo a proporção entre as classes nos dois conjuntos.
-- **`converte_conjuntos(X_treino, X_teste)`**: centraliza os dados subtraindo a média do **treino** (`x - μ`) tanto do treino quanto do teste.
-- **`plota_gaussianas(modelo)`**: gera um gráfico com a curva gaussiana de cada classe para cada um dos 7 atributos, permitindo visualizar quais atributos separam melhor as classes (o gráfico gerado está em `gaussianas.png`).
+## Technologies
 
-### Fluxo do `main.py`
+| Area | Tools |
+|---|---|
+| Language | Python 3.10+ |
+| Numerical computing | NumPy |
+| Plotting | Matplotlib |
+| Dataset | UCI Seeds (210 samples, 7 continuous features, 3 classes) |
 
-1. Carrega o dataset.
-2. Divide o conjunto em treino e teste.
-3. Aplica uma normalização com os dados a partir da média do conjunto de treino.
-4. Treina o modelo (`fit`).
-5. Classifica o conjunto de teste (`predict`).
-6. Exibe a matriz de confusão, os acertos por classe e a acurácia (`validate`).
-7. Plota as gaussianas de cada classe por atributo.
+---
 
-## Estrutura
+## Project Structure
 
 ```
 .
-├── main.py             # Implementação do classificador, divisão dos dados e gráficos
-├── seeds_dataset.txt   # Dataset utilizado
-├── README.md
-└── .gitignore
+├── src/
+│   └── main.py              # Classifier, data split, evaluation and plots
+├── data/
+│   └── seeds_dataset.txt    # UCI Seeds dataset
+├── docs/
+│   └── images/              # Screenshots used in this README
+├── requirements.txt
+├── LICENSE
+└── README.md
 ```
 
-## Configuração
+---
+
+## Getting Started
+
+### Prerequisites
+
+- Python 3.10 or newer
+- `pip`
+
+### Installation
 
 ```bash
+git clone https://github.com/Erwin5642/GaussianNaiveBayes.git
+cd GaussianNaiveBayes
 python3 -m venv .venv
-source .venv/bin/activate
-pip install numpy matplotlib
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
 ```
 
-## Execução
+### Usage
 
 ```bash
-python main.py        # treina, valida e plota as gaussianas
+# Train, evaluate and open the plots in windows
+python src/main.py
+
+# Save the plots as PNG instead (no GUI needed)
+python src/main.py --salvar docs/images
 ```
+
+The script finds the dataset relative to its own location, so it can be run from any directory. No environment variables are needed.
+
+---
+
+## Technical Details
+
+**Pipeline** (`src/main.py`):
+
+1. Load `data/seeds_dataset.txt` into `X` (7 features) and `y` (class).
+2. Split it 75/25 into train and test sets, stratified by class, with seed `6`.
+3. Center both sets with the **training** mean (`x − μ`).
+4. `fit`: for each class *c*, estimate the prior *P(c)* and the mean *μ<sub>cj</sub>* and variance *σ²<sub>cj</sub>* of each feature *j*.
+5. `predict`: pick the class with the highest log-posterior:
+
+   $$\hat{y} = \arg\max_c \left[ \log P(c) + \sum_{j} \log \mathcal{N}(x_j \mid \mu_{cj}, \sigma^2_{cj}) \right]$$
+
+6. `validate`: print the confusion matrix (rows: predicted, columns: expected), the hit rate per class and the overall accuracy.
+
+**Dataset columns:**
+
+| Column | Feature |
+|---|---|
+| 1 | Area (A) |
+| 2 | Perimeter (P) |
+| 3 | Compactness (C = 4πA/P²) |
+| 4 | Kernel length |
+| 5 | Kernel width |
+| 6 | Asymmetry coefficient |
+| 7 | Kernel groove length |
+| 8 | Class: 1 = Kama, 2 = Rosa, 3 = Canadian |
+
+> Identifiers and program output are in Portuguese, the language of the original course.
+
+---
+
+## Context
+
+A finished academic project for the Artificial Intelligence course, built in several stages.
+
+**Authors:** _add names here_
+
+## License
+
+Distributed under the [MIT License](./LICENSE).

@@ -1,4 +1,4 @@
-# Ambiente virtual
+# Virtual environments
 .venv/
 venv/
 env/
@@ -7,6 +7,8 @@ env/
 __pycache__/
 *.py[cod]
 *.egg-info/
+build/
+dist/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
@@ -14,7 +16,15 @@ __pycache__/
 # Jupyter
 .ipynb_checkpoints/
 
-# IDEs / SO
+# Secrets / local config
+.env
+.env.*
+
+# Logs
+*.log
+
+# IDEs / OS
 .vscode/
 .idea/
 .DS_Store
+Thumbs.db
