@@ -14,17 +14,17 @@ A Gaussian Naive Bayes classifier written from scratch with NumPy (no scikit-lea
 ## Preview
 
 <p align="center">
-  <img src="./docs/images/saida-terminal.png" alt="Terminal output showing the confusion matrix, per-class hit rate and 96.08% accuracy" width="640">
+  <img src="./docs/images/terminal-output.png" alt="Terminal output showing the confusion matrix, per-class hit rate and 96.08% accuracy" width="640">
   <br><em>Program output: confusion matrix, per-class hit rate and overall accuracy.</em>
 </p>
 
 <p align="center">
-  <img src="./docs/images/matriz-confusao.png" alt="Heatmap of the confusion matrix for the Kama, Rosa and Canadian classes" width="460">
+  <img src="./docs/images/confusion-matrix.png" alt="Heatmap of the confusion matrix for the Kama, Rosa and Canadian classes" width="460">
   <br><em>Confusion matrix as a heatmap. Only 2 of 51 test samples are misclassified.</em>
 </p>
 
 <p align="center">
-  <img src="./docs/images/gaussianas.png" alt="Grid of seven plots with the fitted Gaussian curve of each class for every attribute" width="900">
+  <img src="./docs/images/gaussians.png" alt="Grid of seven plots with the fitted Gaussian curve of each class for every attribute" width="900">
   <br><em>Gaussian curve fitted for each class and attribute. Area, perimeter and kernel length and width separate the classes best; compactness and asymmetry overlap the most.</em>
 </p>
 
@@ -92,7 +92,7 @@ pip install -r requirements.txt
 python src/main.py
 
 # Save the plots as PNG instead (no GUI needed)
-python src/main.py --salvar docs/images
+python src/main.py --save docs/images
 ```
 
 The script finds the dataset relative to its own location, so it can be run from any directory. No environment variables are needed.
@@ -126,15 +126,13 @@ The script finds the dataset relative to its own location, so it can be run from
 | 7 | Kernel groove length |
 | 8 | Class: 1 = Kama, 2 = Rosa, 3 = Canadian |
 
-> Identifiers and program output are in Portuguese, the language of the original course.
-
 ---
 
 ## Context
 
 A finished academic project for the Artificial Intelligence course, built in several stages.
 
-**Authors:** _add names here_
+**Authors:** João Vitor Antunes da Silva and Arthur Kenji Murakami
 
 ## License
 

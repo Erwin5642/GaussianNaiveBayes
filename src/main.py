@@ -1,4 +1,4 @@
-"""Naive Bayes Gaussiano."""
+"""Gaussian Naive Bayes classifier for the UCI Seeds dataset."""
 import argparse
 from pathlib import Path
 
@@ -6,13 +6,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 
-CAMINHO_DATASET: Path = Path(__file__).resolve().parent.parent / 'data' / 'seeds_dataset.txt'
+DATASET_PATH: Path = Path(__file__).resolve().parent.parent / 'data' / 'seeds_dataset.txt'
 SEED: int = 6
-TAM_TESTE: float = 0.25
-NOMES_CLASSES: dict[int, str] = {1: 'Kama', 2: 'Rosa', 3: 'Canadian'}
-NOMES_ATRIBUTOS: list[str] = [
-    'Área (A)', 'Perímetro (P)', 'Compacidade (C = 4πA/P²)', 'Comprimento do grão',
-    'Largura do grão', 'Coeficiente de assimetria', 'Comprimento do sulco do grão',
+TEST_SIZE: float = 0.25
+CLASS_NAMES: dict[int, str] = {1: 'Kama', 2: 'Rosa', 3: 'Canadian'}
+FEATURE_NAMES: list[str] = [
+    'Area (A)', 'Perimeter (P)', 'Compactness (C = 4πA/P²)', 'Kernel length',
+    'Kernel width', 'Asymmetry coefficient', 'Kernel groove length',
 ]
 
 
@@ -25,7 +25,7 @@ class GaussianNaiveBayes:
         self._vars: NDArray[np.float64] | None = None
 
     def fit(self, X: NDArray[np.float64], y: NDArray[np.int_]) -> 'GaussianNaiveBayes':
-        """Estima priors, médias e variâncias de cada atributo por classe."""
+        """Estimate class priors and the per-class mean and variance of each feature."""
         X = np.asarray(X, dtype=np.float64)
         y = np.asarray(y)
 
@@ -33,7 +33,7 @@ class GaussianNaiveBayes:
         n_features: int
         n_samples, n_features = X.shape
 
-        # Suavizacao como no scikit-learn: fracao da maior variancia entre os atributos
+        # Smoothing as in scikit-learn: a fraction of the largest feature variance
         epsilon: float = self.var_smoothing * np.var(X, axis=0).max()
         classes: NDArray[np.int_]
         counts: NDArray[np.int_]
@@ -55,9 +55,9 @@ class GaussianNaiveBayes:
         return self
 
     def predict(self, X: NDArray[np.float64]) -> NDArray[np.int_]:
-        """Retorna a classe de maior log-posteriori para cada amostra."""
+        """Return the class with the highest log-posterior for each sample."""
         if self._classes is None or self._priors is None or self._means is None or self._vars is None:
-            raise RuntimeError("O modelo precisa ser treinado com fit antes de predict.")
+            raise RuntimeError("The model must be trained with fit() first.")
 
         X = np.asarray(X, dtype=np.float64)
 
@@ -72,143 +72,143 @@ class GaussianNaiveBayes:
         return self._classes[np.argmax(posteriors, axis=1)]
 
     def validate(self, y_predicted: NDArray[np.int_], y_expected: NDArray[np.int_]) -> NDArray[np.int_]:
-        """Imprime a matriz de confusao e as taxas de acerto; retorna a matriz."""
+        """Print the confusion matrix and hit rates; return the matrix."""
         if self._classes is None or self._priors is None or self._means is None or self._vars is None:
-            raise RuntimeError("O modelo precisa ser treinado com fit antes de predict.")
+            raise RuntimeError("The model must be trained with fit() first.")
 
         n_classes: int = len(self._classes)
         confusion_matrix: NDArray[np.int_] = np.zeros((n_classes, n_classes), dtype=int)
 
-        # Linhas: classe predita; colunas: classe esperada
+        # Rows: predicted class; columns: expected class
         for y_p, y_e in zip(y_predicted, y_expected):
             confusion_matrix[y_p - 1][y_e - 1] += 1
 
-        print('Matriz de confusao (linhas: predito, colunas: esperado)')
-        print(' ' * 9 + f'{"Esperado":^{7 * n_classes - 1}}')
-        print('┌────────┬' + '──────┬' * (n_classes - 1) + '──────┐')
-        print(f'│{"Predito":^8}│' + '│'.join(f'{c:^6}' for c in self._classes) + '│')
-        print('├────────┼' + '──────┼' * (n_classes - 1) + '──────┤')
+        print('Confusion matrix (rows: predicted, columns: expected)')
+        print(' ' * 12 + f'{"Expected":^{7 * n_classes - 1}}')
+        print('┌───────────┬' + '──────┬' * (n_classes - 1) + '──────┐')
+        print(f'│{"Predicted":^11}│' + '│'.join(f'{c:^6}' for c in self._classes) + '│')
+        print('├───────────┼' + '──────┼' * (n_classes - 1) + '──────┤')
         for i in range(n_classes):
-            print(f'│{self._classes[i]:^8}│' + '│'.join(f'{v:^6}' for v in confusion_matrix[i]) + '│')
-        print('└────────┴' + '──────┴' * (n_classes - 1) + '──────┘')
+            print(f'│{self._classes[i]:^11}│' + '│'.join(f'{v:^6}' for v in confusion_matrix[i]) + '│')
+        print('└───────────┴' + '──────┴' * (n_classes - 1) + '──────┘')
 
-        print('Acertos por classe')
+        print('Hits per class')
         for i in range(n_classes):
             hit = confusion_matrix[i][i]
             total = confusion_matrix[:, i].sum()
-            print(f'Classe {self._classes[i]}: {hit} de {total}, ou seja, {hit / total * 100:.2f} %')
+            print(f'Class {self._classes[i]}: {hit} of {total} ({hit / total * 100:.2f} %)')
 
-        print(f'Acuracia: {np.trace(confusion_matrix) / confusion_matrix.sum() * 100:.2f} %')
+        print(f'Accuracy: {np.trace(confusion_matrix) / confusion_matrix.sum() * 100:.2f} %')
         return confusion_matrix
 
 
 def load_dataset(path: str | Path) -> tuple[NDArray[np.float64], NDArray[np.int_]]:
-    """Le o dataset e retorna (X, y) como numpy.ndarray."""
-    dados: NDArray[np.float64] = np.loadtxt(path, dtype=float)
-    X: NDArray[np.float64] = dados[:, :7]
-    y: NDArray[np.int_] = dados[:, 7].astype(int)
+    """Read the dataset and return (X, y) as numpy arrays."""
+    data: NDArray[np.float64] = np.loadtxt(path, dtype=float)
+    X: NDArray[np.float64] = data[:, :7]
+    y: NDArray[np.int_] = data[:, 7].astype(int)
     return X, y
 
 
-def divide_conjunto(
-        X: NDArray[np.float64], y: NDArray[np.int_], tam_teste: float, seed: int
+def split_dataset(
+        X: NDArray[np.float64], y: NDArray[np.int_], test_size: float, seed: int
 ) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.int_], NDArray[np.int_]]:
-    """Divide o dataset em um conjunto de treinamento e teste."""
+    """Split the dataset into train and test sets, stratified by class."""
     rng: np.random.Generator = np.random.default_rng(seed)
 
-    indices_treino: list[int] = []
-    indices_teste: list[int] = []
+    train_indices: list[int] = []
+    test_indices: list[int] = []
 
-    for classe in np.unique(y):
-        indices_classe: NDArray[np.int_] = np.where(y == classe)[0]
-        rng.shuffle(indices_classe)
+    for label in np.unique(y):
+        class_indices: NDArray[np.int_] = np.where(y == label)[0]
+        rng.shuffle(class_indices)
 
-        qtd_teste: int = int(len(indices_classe) * tam_teste)
+        n_test: int = int(len(class_indices) * test_size)
 
-        indices_teste.extend(indices_classe[:qtd_teste])
-        indices_treino.extend(indices_classe[qtd_teste:])
+        test_indices.extend(class_indices[:n_test])
+        train_indices.extend(class_indices[n_test:])
 
-    arr_treino: NDArray[np.int_] = np.array(indices_treino)
-    arr_teste: NDArray[np.int_] = np.array(indices_teste)
-    rng.shuffle(arr_treino)
-    rng.shuffle(arr_teste)
+    train_arr: NDArray[np.int_] = np.array(train_indices)
+    test_arr: NDArray[np.int_] = np.array(test_indices)
+    rng.shuffle(train_arr)
+    rng.shuffle(test_arr)
 
-    return X[arr_treino], X[arr_teste], y[arr_treino], y[arr_teste]
+    return X[train_arr], X[test_arr], y[train_arr], y[test_arr]
 
 
-def converte_conjuntos(
-        X_treino: NDArray[np.float64], X_teste: NDArray[np.float64]
+def center_sets(
+        X_train: NDArray[np.float64], X_test: NDArray[np.float64]
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Faz o calculo de conversao x-u, com u a media do treino."""
-    u: NDArray[np.float64] = np.mean(X_treino, axis=0)
+    """Center both sets as x - u, where u is the training mean."""
+    u: NDArray[np.float64] = np.mean(X_train, axis=0)
 
-    X_treino_conv: NDArray[np.float64] = X_treino - u
-    X_teste_conv: NDArray[np.float64] = X_teste - u
+    X_train_c: NDArray[np.float64] = X_train - u
+    X_test_c: NDArray[np.float64] = X_test - u
 
-    return X_treino_conv, X_teste_conv
+    return X_train_c, X_test_c
 
 
-def exibe_ou_salva(fig: plt.Figure, destino: Path | None) -> None:
-    """Salva a figura em destino, se informado; caso contrario, exibe na tela."""
-    if destino is None:
+def show_or_save(fig: plt.Figure, dest: Path | None) -> None:
+    """Save the figure to dest if given; otherwise show it on screen."""
+    if dest is None:
         plt.show()
         return
-    destino.parent.mkdir(parents=True, exist_ok=True)
-    fig.savefig(destino, dpi=150, bbox_inches='tight')
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(dest, dpi=150, bbox_inches='tight')
     plt.close(fig)
-    print(f'Figura salva em {destino}')
+    print(f'Figure saved to {dest}')
 
 
-def plota_gaussianas(modelo: GaussianNaiveBayes, destino: Path | None = None) -> None:
-    """Plota a curva gaussiana de cada classe para cada atributo."""
-    fig, eixos = plt.subplots(2, 4, figsize=(16, 8))
-    for j, ax in enumerate(eixos.ravel()[:7]):
-        dp = np.sqrt(modelo._vars[:, j])
-        x = np.linspace((modelo._means[:, j] - 4 * dp).min(), (modelo._means[:, j] + 4 * dp).max(), 400)
-        for i, classe in enumerate(modelo._classes):
-            y = np.exp(-(x - modelo._means[i, j]) ** 2 / (2 * dp[i] ** 2)) / (dp[i] * np.sqrt(2 * np.pi))
-            ax.plot(x, y, label=NOMES_CLASSES[classe])
-        ax.set_title(NOMES_ATRIBUTOS[j], fontsize=10)
-        ax.set_xlabel('Valor centralizado (x − μ)')
-        ax.set_ylabel('Densidade')
-    # Oitavo quadro vazio guarda a legenda
-    eixos.ravel()[7].axis('off')
-    eixos.ravel()[7].legend(*eixos.ravel()[0].get_legend_handles_labels(), loc='center', fontsize=12)
+def plot_gaussians(model: GaussianNaiveBayes, dest: Path | None = None) -> None:
+    """Plot the Gaussian curve of each class for every feature."""
+    fig, axes = plt.subplots(2, 4, figsize=(16, 8))
+    for j, ax in enumerate(axes.ravel()[:7]):
+        sd = np.sqrt(model._vars[:, j])
+        x = np.linspace((model._means[:, j] - 4 * sd).min(), (model._means[:, j] + 4 * sd).max(), 400)
+        for i, label in enumerate(model._classes):
+            y = np.exp(-(x - model._means[i, j]) ** 2 / (2 * sd[i] ** 2)) / (sd[i] * np.sqrt(2 * np.pi))
+            ax.plot(x, y, label=CLASS_NAMES[label])
+        ax.set_title(FEATURE_NAMES[j], fontsize=10)
+        ax.set_xlabel('Centered value (x − μ)')
+        ax.set_ylabel('Density')
+    # The empty eighth panel holds the legend
+    axes.ravel()[7].axis('off')
+    axes.ravel()[7].legend(*axes.ravel()[0].get_legend_handles_labels(), loc='center', fontsize=12)
     fig.tight_layout()
-    exibe_ou_salva(fig, destino)
+    show_or_save(fig, dest)
 
 
-def plota_matriz_confusao(
-        confusion_matrix: NDArray[np.int_], classes: NDArray[np.int_], destino: Path | None = None
+def plot_confusion_matrix(
+        confusion_matrix: NDArray[np.int_], classes: NDArray[np.int_], dest: Path | None = None
 ) -> None:
-    """Plota a matriz de confusao como mapa de calor (linhas: predito, colunas: esperado)."""
-    nomes = [NOMES_CLASSES[c] for c in classes]
+    """Plot the confusion matrix as a heatmap (rows: predicted, columns: expected)."""
+    names = [CLASS_NAMES[c] for c in classes]
     fig, ax = plt.subplots(figsize=(6, 5))
     im = ax.imshow(confusion_matrix, cmap='Blues')
-    fig.colorbar(im, ax=ax, label='Amostras')
+    fig.colorbar(im, ax=ax, label='Samples')
 
-    ax.set_xticks(range(len(nomes)), nomes)
-    ax.set_yticks(range(len(nomes)), nomes)
-    ax.set_xlabel('Classe esperada')
-    ax.set_ylabel('Classe predita')
-    acuracia = np.trace(confusion_matrix) / confusion_matrix.sum() * 100
-    ax.set_title(f'Matriz de confusão — acurácia {acuracia:.2f} %')
+    ax.set_xticks(range(len(names)), names)
+    ax.set_yticks(range(len(names)), names)
+    ax.set_xlabel('Expected class')
+    ax.set_ylabel('Predicted class')
+    accuracy = np.trace(confusion_matrix) / confusion_matrix.sum() * 100
+    ax.set_title(f'Confusion matrix — accuracy {accuracy:.2f} %')
 
-    limiar = confusion_matrix.max() / 2
+    threshold = confusion_matrix.max() / 2
     for i in range(confusion_matrix.shape[0]):
         for j in range(confusion_matrix.shape[1]):
-            valor = confusion_matrix[i, j]
-            ax.text(j, i, str(valor), ha='center', va='center', fontsize=14,
-                    color='white' if valor > limiar else 'black')
+            value = confusion_matrix[i, j]
+            ax.text(j, i, str(value), ha='center', va='center', fontsize=14,
+                    color='white' if value > threshold else 'black')
     fig.tight_layout()
-    exibe_ou_salva(fig, destino)
+    show_or_save(fig, dest)
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description='Classificador Naive Bayes Gaussiano no Seeds Dataset.')
+    parser = argparse.ArgumentParser(description='Gaussian Naive Bayes classifier on the UCI Seeds dataset.')
     parser.add_argument(
-        '--salvar', metavar='DIR', type=Path,
-        help='salva os graficos como PNG em DIR em vez de abri-los em uma janela',
+        '--save', metavar='DIR', type=Path,
+        help='save the plots as PNG files in DIR instead of opening windows',
     )
     return parser.parse_args()
 
@@ -216,26 +216,26 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
 
-    X, y = load_dataset(CAMINHO_DATASET)
-    print('Dados carregados')
+    X, y = load_dataset(DATASET_PATH)
+    print('Data loaded')
 
-    X_treino, X_teste, y_treino, y_teste = divide_conjunto(X, y, TAM_TESTE, SEED)
-    X_treino_conv, X_teste_conv = converte_conjuntos(X_treino, X_teste)
+    X_train, X_test, y_train, y_test = split_dataset(X, y, TEST_SIZE, SEED)
+    X_train_c, X_test_c = center_sets(X_train, X_test)
 
     gaussian_nb: GaussianNaiveBayes = GaussianNaiveBayes()
-    gaussian_nb.fit(X_treino_conv, y_treino)
-    print('Treinamento completo')
+    gaussian_nb.fit(X_train_c, y_train)
+    print('Training complete')
 
-    result: NDArray[np.int_] = gaussian_nb.predict(X_teste_conv)
-    print('Teste realizado')
+    result: NDArray[np.int_] = gaussian_nb.predict(X_test_c)
+    print('Prediction complete')
 
-    confusion_matrix = gaussian_nb.validate(result, y_teste)
-    print('Conjunto de testes validado')
+    confusion_matrix = gaussian_nb.validate(result, y_test)
+    print('Test set evaluated')
 
-    destino: Path | None = args.salvar
-    plota_gaussianas(gaussian_nb, destino / 'gaussianas.png' if destino else None)
-    plota_matriz_confusao(
-        confusion_matrix, gaussian_nb._classes, destino / 'matriz-confusao.png' if destino else None
+    dest: Path | None = args.save
+    plot_gaussians(gaussian_nb, dest / 'gaussians.png' if dest else None)
+    plot_confusion_matrix(
+        confusion_matrix, gaussian_nb._classes, dest / 'confusion-matrix.png' if dest else None
     )
 
 
