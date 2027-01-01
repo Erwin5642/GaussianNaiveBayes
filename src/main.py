@@ -1,8 +1,11 @@
 """Naive Bayes Gaussiano."""
+from pathlib import Path
+
 import matplotlib.pyplot as plt
 import numpy as np
 from numpy.typing import NDArray
 
+CAMINHO_DATASET: Path = Path(__file__).resolve().parent.parent / 'data' / 'seeds_dataset.txt'
 SEED: int = 6
 TAM_TESTE: float = 0.25
 NOMES_CLASSES: dict[int, str] = {1: 'Kama', 2: 'Rosa', 3: 'Canadian'}
@@ -20,7 +23,7 @@ class GaussianNaiveBayes:
         self._means: NDArray[np.float64] | None = None
         self._vars: NDArray[np.float64] | None = None
 
-    def fit(self, X: NDArray[np.float64], y: NDArray[np.int_]) -> GaussianNaiveBayes:
+    def fit(self, X: NDArray[np.float64], y: NDArray[np.int_]) -> 'GaussianNaiveBayes':
         """Estima priors, médias e variâncias de cada atributo por classe."""
         X = np.asarray(X, dtype=np.float64)
         y = np.asarray(y)
@@ -97,7 +100,7 @@ class GaussianNaiveBayes:
         print(f'Acuracia: {np.trace(confusion_matrix) / confusion_matrix.sum() * 100:.2f} %')
 
 
-def load_dataset(path: str) -> tuple[NDArray[np.float64], NDArray[np.int_]]:
+def load_dataset(path: str | Path) -> tuple[NDArray[np.float64], NDArray[np.int_]]:
     """Le o dataset e retorna (X, y) como numpy.ndarray."""
     dados: NDArray[np.float64] = np.loadtxt(path, dtype=float)
     X: NDArray[np.float64] = dados[:, :7]
@@ -167,7 +170,7 @@ def main() -> None:
     np.set_printoptions(threshold=np.inf)
 
     # Faz a leitura do dataset e grava em X e y
-    X, y = load_dataset('seeds_dataset.txt')
+    X, y = load_dataset(CAMINHO_DATASET)
 
     print('Dados carregados')
     """
