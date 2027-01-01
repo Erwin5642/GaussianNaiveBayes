@@ -14,19 +14,20 @@ A Gaussian Naive Bayes classifier written from scratch with NumPy (no scikit-lea
 ## Preview
 
 <p align="center">
-  <img src="./docs/images/terminal-output.png" alt="Terminal output showing the confusion matrix, per-class hit rate and 96.08% accuracy" width="640">
-  <br><em>Program output: confusion matrix, per-class hit rate and overall accuracy.</em>
+  <img src="./docs/images/gaussians.png" alt="Grid of seven plots with the fitted Gaussian curve of each class for every feature" width="100%">
 </p>
+<p align="center"><sub>Fitted Gaussian per class and feature. Area, perimeter and kernel size separate the classes best; compactness and asymmetry overlap the most.</sub></p>
 
-<p align="center">
-  <img src="./docs/images/confusion-matrix.png" alt="Heatmap of the confusion matrix for the Kama, Rosa and Canadian classes" width="460">
-  <br><em>Confusion matrix as a heatmap. Only 2 of 51 test samples are misclassified.</em>
-</p>
-
-<p align="center">
-  <img src="./docs/images/gaussians.png" alt="Grid of seven plots with the fitted Gaussian curve of each class for every attribute" width="900">
-  <br><em>Gaussian curve fitted for each class and attribute. Area, perimeter and kernel length and width separate the classes best; compactness and asymmetry overlap the most.</em>
-</p>
+<table>
+  <tr>
+    <td width="50%"><img src="./docs/images/terminal-output.png" alt="Terminal output with the confusion matrix, hits per class and 96.08% accuracy" width="100%"></td>
+    <td width="50%"><img src="./docs/images/confusion-matrix.png" alt="Heatmap of the confusion matrix for the Kama, Rosa and Canadian classes" width="100%"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Terminal output: confusion matrix, hits per class and accuracy.</sub></td>
+    <td align="center"><sub>Confusion-matrix heatmap: 2 of 51 test samples misclassified.</sub></td>
+  </tr>
+</table>
 
 ---
 
