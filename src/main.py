@@ -1,4 +1,5 @@
 """Naive Bayes Gaussiano."""
+import argparse
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -70,8 +71,8 @@ class GaussianNaiveBayes:
         posteriors: NDArray[np.float64] = np.array(posteriors).T
         return self._classes[np.argmax(posteriors, axis=1)]
 
-    def validate(self, y_predicted: NDArray[np.int_], y_expected: NDArray[np.int_]):
-        """ Retorna a taxa de acerto para cada classe """
+    def validate(self, y_predicted: NDArray[np.int_], y_expected: NDArray[np.int_]) -> NDArray[np.int_]:
+        """Imprime a matriz de confusao e as taxas de acerto; retorna a matriz."""
         if self._classes is None or self._priors is None or self._means is None or self._vars is None:
             raise RuntimeError("O modelo precisa ser treinado com fit antes de predict.")
 
@@ -98,6 +99,7 @@ class GaussianNaiveBayes:
             print(f'Classe {self._classes[i]}: {hit} de {total}, ou seja, {hit / total * 100:.2f} %')
 
         print(f'Acuracia: {np.trace(confusion_matrix) / confusion_matrix.sum() * 100:.2f} %')
+        return confusion_matrix
 
 
 def load_dataset(path: str | Path) -> tuple[NDArray[np.float64], NDArray[np.int_]]:
@@ -146,7 +148,18 @@ def converte_conjuntos(
     return X_treino_conv, X_teste_conv
 
 
-def plota_gaussianas(modelo: GaussianNaiveBayes) -> None:
+def exibe_ou_salva(fig: plt.Figure, destino: Path | None) -> None:
+    """Salva a figura em destino, se informado; caso contrario, exibe na tela."""
+    if destino is None:
+        plt.show()
+        return
+    destino.parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(destino, dpi=150, bbox_inches='tight')
+    plt.close(fig)
+    print(f'Figura salva em {destino}')
+
+
+def plota_gaussianas(modelo: GaussianNaiveBayes, destino: Path | None = None) -> None:
     """Plota a curva gaussiana de cada classe para cada atributo."""
     fig, eixos = plt.subplots(2, 4, figsize=(16, 8))
     for j, ax in enumerate(eixos.ravel()[:7]):
@@ -156,64 +169,75 @@ def plota_gaussianas(modelo: GaussianNaiveBayes) -> None:
             y = np.exp(-(x - modelo._means[i, j]) ** 2 / (2 * dp[i] ** 2)) / (dp[i] * np.sqrt(2 * np.pi))
             ax.plot(x, y, label=NOMES_CLASSES[classe])
         ax.set_title(NOMES_ATRIBUTOS[j], fontsize=10)
-        ax.set_xlabel('Valor padronizado')
+        ax.set_xlabel('Valor centralizado (x − μ)')
         ax.set_ylabel('Densidade')
     # Oitavo quadro vazio guarda a legenda
     eixos.ravel()[7].axis('off')
     eixos.ravel()[7].legend(*eixos.ravel()[0].get_legend_handles_labels(), loc='center', fontsize=12)
     fig.tight_layout()
-    plt.show()
+    exibe_ou_salva(fig, destino)
+
+
+def plota_matriz_confusao(
+        confusion_matrix: NDArray[np.int_], classes: NDArray[np.int_], destino: Path | None = None
+) -> None:
+    """Plota a matriz de confusao como mapa de calor (linhas: predito, colunas: esperado)."""
+    nomes = [NOMES_CLASSES[c] for c in classes]
+    fig, ax = plt.subplots(figsize=(6, 5))
+    im = ax.imshow(confusion_matrix, cmap='Blues')
+    fig.colorbar(im, ax=ax, label='Amostras')
+
+    ax.set_xticks(range(len(nomes)), nomes)
+    ax.set_yticks(range(len(nomes)), nomes)
+    ax.set_xlabel('Classe esperada')
+    ax.set_ylabel('Classe predita')
+    acuracia = np.trace(confusion_matrix) / confusion_matrix.sum() * 100
+    ax.set_title(f'Matriz de confusão — acurácia {acuracia:.2f} %')
+
+    limiar = confusion_matrix.max() / 2
+    for i in range(confusion_matrix.shape[0]):
+        for j in range(confusion_matrix.shape[1]):
+            valor = confusion_matrix[i, j]
+            ax.text(j, i, str(valor), ha='center', va='center', fontsize=14,
+                    color='white' if valor > limiar else 'black')
+    fig.tight_layout()
+    exibe_ou_salva(fig, destino)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description='Classificador Naive Bayes Gaussiano no Seeds Dataset.')
+    parser.add_argument(
+        '--salvar', metavar='DIR', type=Path,
+        help='salva os graficos como PNG em DIR em vez de abri-los em uma janela',
+    )
+    return parser.parse_args()
 
 
 def main() -> None:
-    # Configura a impressao sem limite do numpy
-    np.set_printoptions(threshold=np.inf)
+    args = parse_args()
 
-    # Faz a leitura do dataset e grava em X e y
     X, y = load_dataset(CAMINHO_DATASET)
-
     print('Dados carregados')
-    """
-    print(X)
-    print(y)
-    """
 
     X_treino, X_teste, y_treino, y_teste = divide_conjunto(X, y, TAM_TESTE, SEED)
-
-    """
-    print('Dados separados')
-    print('X_treino')
-    print(X_treino)
-    print('y_treino')
-    print(y_treino)
-    print('X_teste')
-    print(X_teste)
-    print('y_teste')
-    print(y_teste)
-    """
-
     X_treino_conv, X_teste_conv = converte_conjuntos(X_treino, X_teste)
 
-    """
-    print('Dados convertidos')
-    print('X_treino_conv')
-    print(X_treino_conv)
-    print('X_teste_conv')
-    print(X_teste_conv)
-    """
-
     gaussian_nb: GaussianNaiveBayes = GaussianNaiveBayes()
-
     gaussian_nb.fit(X_treino_conv, y_treino)
-    print("Treinamento completo")
+    print('Treinamento completo')
 
     result: NDArray[np.int_] = gaussian_nb.predict(X_teste_conv)
-    print("Teste realizado")
+    print('Teste realizado')
 
-    gaussian_nb.validate(result, y_teste)
-    print("Conjunto de testes validado")
+    confusion_matrix = gaussian_nb.validate(result, y_teste)
+    print('Conjunto de testes validado')
 
-    plota_gaussianas(gaussian_nb)
+    destino: Path | None = args.salvar
+    plota_gaussianas(gaussian_nb, destino / 'gaussianas.png' if destino else None)
+    plota_matriz_confusao(
+        confusion_matrix, gaussian_nb._classes, destino / 'matriz-confusao.png' if destino else None
+    )
 
-if __name__ == "__main__":
+
+if __name__ == '__main__':
     main()
